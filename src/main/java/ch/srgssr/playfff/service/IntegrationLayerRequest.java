@@ -24,7 +24,8 @@ import java.time.format.DateTimeFormatter;
 @Service
 public class IntegrationLayerRequest {
     private static final Logger logger = LoggerFactory.getLogger(IntegrationLayerRequest.class);
-    public static final int PORT = 80;
+    public static final String SCHEME = "https";
+    public static final int PORT = 443;
 
     private RestTemplate restTemplate;
 
@@ -39,12 +40,12 @@ public class IntegrationLayerRequest {
             query += "&maxPublishedDate=" + DateTimeFormatter.ofPattern("yyyy-MM-dd").format(maxPublishedDate);
         }
         try {
-            URI uri = new URI("http", null, environment.getBaseUrl(), PORT, path, query, null);
+            URI uri = new URI(SCHEME, null, environment.getBaseUrl(), PORT, path, query, null);
             ResponseEntity<String> responseEntity = restTemplate.getForEntity(uri, String.class);
             SrgUnmarshaller unmarshaller = new SrgUnmarshaller();
             return unmarshaller.unmarshal(responseEntity.getBody(), MediaType.APPLICATION_JSON, EpisodeComposition.class);
         } catch (Exception e) {
-            logger.warn("http://{}{} : {}", environment.getBaseUrl(), path, e.getMessage());
+            logger.warn("{}://{}{} : {}", SCHEME, environment.getBaseUrl(), path, e.getMessage());
             return null;
         }
     }
@@ -52,12 +53,12 @@ public class IntegrationLayerRequest {
     public Media getMedia(String mediaURN, Environment environment) {
         String path = "/integrationlayer/2.0/media/byUrn/" + mediaURN;
         try {
-            URI uri = new URI("http", null, environment.getBaseUrl(), PORT, path, null, null);
+            URI uri = new URI(SCHEME, null, environment.getBaseUrl(), PORT, path, null, null);
             ResponseEntity<String> responseEntity = restTemplate.getForEntity(uri, String.class);
             SrgUnmarshaller unmarshaller = new SrgUnmarshaller();
             return unmarshaller.unmarshal(responseEntity.getBody(), MediaType.APPLICATION_JSON, Media.class);
         } catch (Exception e) {
-            logger.warn("http://{}{} : {}", environment.getBaseUrl(), path, e.getMessage());
+            logger.warn("{}://{}{} : {}", SCHEME, environment.getBaseUrl(), path, e.getMessage());
             return null;
         }
     }
@@ -65,12 +66,12 @@ public class IntegrationLayerRequest {
     public Show getShow(String showURN, Environment environment) {
         String path = "/integrationlayer/2.0/show/byUrn/" + showURN;
         try {
-            URI uri = new URI("http", null, environment.getBaseUrl(), PORT, path, null, null);
+            URI uri = new URI(SCHEME, null, environment.getBaseUrl(), PORT, path, null, null);
             ResponseEntity<String> responseEntity = restTemplate.getForEntity(uri, String.class);
             SrgUnmarshaller unmarshaller = new SrgUnmarshaller();
             return unmarshaller.unmarshal(responseEntity.getBody(), MediaType.APPLICATION_JSON, Show.class);
         } catch (Exception e) {
-            logger.warn("http://{}{} : {}", environment.getBaseUrl(), path, e.getMessage());
+            logger.warn("{}://{}{} : {}", SCHEME, environment.getBaseUrl(), path, e.getMessage());
             return null;
         }
     }
@@ -78,12 +79,12 @@ public class IntegrationLayerRequest {
     public MediaList getRecommendedMediaList(String mediaURN, Environment environment) {
         String path = "/integrationlayer/2.0/mediaList/recommended/byUrn/" + mediaURN;
         try {
-            URI uri = new URI("http", null, environment.getBaseUrl(), PORT, path, null, null);
+            URI uri = new URI(SCHEME, null, environment.getBaseUrl(), PORT, path, null, null);
             ResponseEntity<String> responseEntity = restTemplate.getForEntity(uri, String.class);
             SrgUnmarshaller unmarshaller = new SrgUnmarshaller();
             return unmarshaller.unmarshal(responseEntity.getBody(), MediaType.APPLICATION_JSON, MediaList.class);
         } catch (Exception e) {
-            logger.warn("http://{}{} : {}", environment.getBaseUrl(), path, e.getMessage());
+            logger.warn("{}://{}{} : {}", SCHEME, environment.getBaseUrl(), path, e.getMessage());
             return null;
         }
     }
@@ -93,12 +94,12 @@ public class IntegrationLayerRequest {
         String types = scheduledLivestreamType ? "scheduled_livestream" : "episode";
         String query = "types=" + types + "&onlyEventsWithResult=" + onlyEventsWithResult.toString();
         try {
-            URI uri = new URI("http", null, environment.getBaseUrl(), PORT, path, query, null);
+            URI uri = new URI(SCHEME, null, environment.getBaseUrl(), PORT, path, query, null);
             ResponseEntity<String> responseEntity = restTemplate.getForEntity(uri, String.class);
             SrgUnmarshaller unmarshaller = new SrgUnmarshaller();
             return unmarshaller.unmarshal(responseEntity.getBody(), MediaType.APPLICATION_JSON, MediaList.class);
         } catch (Exception e) {
-            logger.warn("http://{}{} : {}", environment.getBaseUrl(), path, e.getMessage());
+            logger.warn("{}://{}{} : {}", SCHEME, environment.getBaseUrl(), path, e.getMessage());
             return null;
         }
     }
@@ -106,12 +107,12 @@ public class IntegrationLayerRequest {
     public MediaComposition getMediaComposition(String mediaURN, Environment environment) {
         String path = "/integrationlayer/2.0/mediaComposition/byUrn/" + mediaURN;
         try {
-            URI uri = new URI("http", null, environment.getBaseUrl(), PORT, path, null, null);
+            URI uri = new URI(SCHEME, null, environment.getBaseUrl(), PORT, path, null, null);
             ResponseEntity<String> responseEntity = restTemplate.getForEntity(uri, String.class);
             SrgUnmarshaller unmarshaller = new SrgUnmarshaller();
             return unmarshaller.unmarshal(responseEntity.getBody(), MediaType.APPLICATION_JSON, MediaComposition.class);
         } catch (Exception e) {
-            logger.warn("http://{}{} : {}", environment.getBaseUrl(), path, e.getMessage());
+            logger.warn("{}://{}{} : {}", SCHEME, environment.getBaseUrl(), path, e.getMessage());
             return null;
         }
     }
@@ -119,12 +120,12 @@ public class IntegrationLayerRequest {
     public TopicList getTopics(String bu, Environment environment) {
         String path = "/integrationlayer/2.0/" + bu + "/topicList/tv";
         try {
-            URI uri = new URI("http", null, environment.getBaseUrl(), PORT, path, null, null);
+            URI uri = new URI(SCHEME, null, environment.getBaseUrl(), PORT, path, null, null);
             ResponseEntity<String> responseEntity = restTemplate.getForEntity(uri, String.class);
             SrgUnmarshaller unmarshaller = new SrgUnmarshaller();
             return unmarshaller.unmarshal(responseEntity.getBody(), MediaType.APPLICATION_JSON, TopicList.class);
         } catch (Exception e) {
-            logger.warn("http://{}{} : {}", environment.getBaseUrl(), path, e.getMessage());
+            logger.warn("{}://{}{} : {}", SCHEME, environment.getBaseUrl(), path, e.getMessage());
             return null;
         }
     }
