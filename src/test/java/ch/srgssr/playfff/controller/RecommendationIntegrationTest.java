@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,6 +103,7 @@ public class RecommendationIntegrationTest {
         List<Object> mediaList;
     }
 
+    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
     @Test
     public void getRecommendationRTSVideoURNFormat() throws Exception {
         String mediaURN = "urn:rts:video:9691670";
@@ -192,6 +194,7 @@ public class RecommendationIntegrationTest {
 
     }
 
+    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
     @Test
     public void getRTSPersonalRecommendation() throws Exception {
         AtomicReference<RecommendedList> anonymousRecommendedListReference = new AtomicReference<>();

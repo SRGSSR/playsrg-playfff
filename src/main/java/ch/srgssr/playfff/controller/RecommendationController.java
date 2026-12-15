@@ -35,7 +35,7 @@ public class RecommendationController {
             return recommendedList.getUrns();
         } else { //if ("media".equals(format)) {
             UriComponentsBuilder builder = UriComponentsBuilder.newInstance();
-            builder.scheme(request.getScheme());
+            builder.scheme("https");
             builder.host("il.srgssr.ch");
             builder.path("integrationlayer/2.0/mediaList/byUrns.json");
             builder.queryParam("urns", String.join(",", recommendedList.getUrns()));
