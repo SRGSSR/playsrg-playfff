@@ -119,7 +119,7 @@ public class RecommendationServiceLivecenterResultTests {
         String scheduledlivreamMediaListFileName = "medialist-srf-livecenter-scheduledlivream.json";
         String scheduledlivreamMediaListJson = BaseResourceString.getString(applicationContext, scheduledlivreamMediaListFileName);
         mockServer.expect(ExpectedCount.times(2),
-                requestTo(new URI("http://il.srgssr.ch:80/integrationlayer/2.0/srf/mediaList/video/scheduledLivestreams/livecenter?types=scheduled_livestream&onlyEventsWithResult=true")))
+                requestTo(new URI("https://il.srgssr.ch:443/integrationlayer/2.0/srf/mediaList/video/scheduledLivestreams/livecenter?types=scheduled_livestream&onlyEventsWithResult=true")))
             .andExpect(method(HttpMethod.GET))
             .andRespond(withStatus(HttpStatus.OK)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -129,7 +129,7 @@ public class RecommendationServiceLivecenterResultTests {
         String episodeMediaListFileName = "medialist-srf-livecenter-episode.json";
         String episodeMediaListJson = BaseResourceString.getString(applicationContext, episodeMediaListFileName);
         mockServer.expect(ExpectedCount.times(2),
-                requestTo(new URI("http://il.srgssr.ch:80/integrationlayer/2.0/srf/mediaList/video/scheduledLivestreams/livecenter?types=episode&onlyEventsWithResult=true")))
+                requestTo(new URI("https://il.srgssr.ch:443/integrationlayer/2.0/srf/mediaList/video/scheduledLivestreams/livecenter?types=episode&onlyEventsWithResult=true")))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
