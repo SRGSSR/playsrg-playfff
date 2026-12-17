@@ -19,7 +19,7 @@
 
     <groupId>ch.srgssr</groupId>
     <artifactId>playfff</artifactId>
-    <version>63</version>
+    <version>64</version>
     <packaging>jar</packaging>
 
     <name>pfff</name>
