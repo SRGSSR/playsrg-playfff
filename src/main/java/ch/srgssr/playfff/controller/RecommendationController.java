@@ -62,12 +62,4 @@ public class RecommendationController {
         return recommendedList;
     }
 
-    @RequestMapping("/api/v2/playlist/personalRecommendation")
-    @ResponseBody
-    RecommendedList personalRecommendation(
-            HttpServletRequest request,
-            @RequestParam(value = "userId", required = false, defaultValue = "unknown") String userId) {
-        return service.rtsPlayHomePersonalRecommendation(userId);
-    }
-
 }

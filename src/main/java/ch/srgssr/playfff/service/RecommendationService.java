@@ -4,17 +4,11 @@ import ch.srg.il.domain.v2_0.*;
 import ch.srgssr.playfff.model.Environment;
 import ch.srgssr.playfff.model.IlUrn;
 import ch.srgssr.playfff.model.RecommendedList;
-import ch.srgssr.playfff.model.peach.PersonalRecommendationResult;
-import ch.srgssr.playfff.model.peach.RecommendationResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.web.util.UriComponents;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -32,9 +26,6 @@ public class RecommendationService {
     @Autowired
     private IntegrationLayerRequest integrationLayerRequest;
 
-    private final RestTemplate restTemplate;
-
-    private final Boolean rtsRecommendationUsed;
     private final Boolean srfRecommendationUsed;
     private final int ascendingEpisodesMax;
     private final Boolean rsiLivecenterOnlyWithResult;
@@ -42,15 +33,12 @@ public class RecommendationService {
     private final Boolean srfLivecenterOnlyWithResult;
 
     public RecommendationService(
-            @Value("${RTS_RECOMMENDATION_USED:true}") String rtsRecommendationUsedString,
             @Value("${SRF_RECOMMENDATION_USED:true}") String srfRecommendationUsedString,
             @Value("${ASCENDING_EPISODES_MAX:25}") int ascendingEpisodesMaxInt,
             @Value("${RSI_LIVECENTER_ONLY_WITH_RESULT:true}") String rsiLivecenterOnlyWithResultString,
             @Value("${RTS_LIVECENTER_ONLY_WITH_RESULT:false}") String rtsLivecenterOnlyWithResultString,
             @Value("${SRF_LIVECENTER_ONLY_WITH_RESULT:true}") String srfLivecenterOnlyWithResultString
     ) {
-        restTemplate = new RestTemplate();
-        rtsRecommendationUsed = Boolean.valueOf(rtsRecommendationUsedString);
         srfRecommendationUsed = Boolean.valueOf(srfRecommendationUsedString);
         ascendingEpisodesMax = ascendingEpisodesMaxInt;
         rsiLivecenterOnlyWithResult = Boolean.valueOf(rsiLivecenterOnlyWithResultString);
@@ -62,17 +50,6 @@ public class RecommendationService {
         IlUrn urn = new IlUrn(urnString);
         if (purpose.equals("relatedContent")) {
             switch (urn.getMam()) {
-                case RTS:
-                    if (rtsRecommendationUsed) {
-                        if (urn.getMediaType() == MediaType.VIDEO) {
-                            return rtsVideoRecommendedList(purpose, urnString, standalone);
-                        } else if (urn.getMediaType() == MediaType.AUDIO) {
-                            return pfffVoDAoDRecommendedList(urnString, MediaType.AUDIO, standalone);
-                        }
-                    } else {
-                        return pfffVoDAoDRecommendedList(urnString, urn.getMediaType(), standalone);
-                    }
-                    break;
                 case SRF:
                     if (srfRecommendationUsed) {
                         return srfRecommendedList(purpose, urnString, standalone);
@@ -81,6 +58,7 @@ public class RecommendationService {
                     }
                 case RSI:
                 case RTR:
+                case RTS:
                 case SWI:
                     return pfffVoDAoDRecommendedList(urnString, urn.getMediaType(), standalone);
                 case SWISSTXT:
@@ -89,19 +67,9 @@ public class RecommendationService {
         }
         else {
             switch (urn.getMam()) {
-                case RTS:
-                    if (rtsRecommendationUsed) {
-                        if (urn.getMediaType() == MediaType.VIDEO) {
-                            return rtsVideoRecommendedList(purpose, urnString, standalone);
-                        } else if (urn.getMediaType() == MediaType.AUDIO) {
-                            return pfffVoDAoDRecommendedList(urnString, MediaType.AUDIO, standalone);
-                        }
-                    } else {
-                        return pfffVoDAoDRecommendedList(urnString, urn.getMediaType(), standalone);
-                    }
-                    break;
                 case RSI:
                 case RTR:
+                case RTS:
                 case SRF:
                 case SWI:
                     return pfffVoDAoDRecommendedList(urnString, urn.getMediaType(), standalone);
@@ -268,46 +236,6 @@ public class RecommendationService {
         }
 
         return new RecommendedList(host, recommendationId, recommendationResult);
-    }
-
-    private RecommendedList rtsVideoRecommendedList(String purpose, String urn, boolean standalone) {
-        UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.newInstance().scheme("https")
-                .host("rts-datalab.azure-api.net").path("rts-datalab-api/continuous_playback_endscreen");
-        uriComponentsBuilder.queryParam("urn", urn);
-        uriComponentsBuilder.queryParam("purpose", purpose);
-        uriComponentsBuilder.queryParam("pageSize", 49);
-        uriComponentsBuilder.queryParam("standalone", standalone);
-        UriComponents url = uriComponentsBuilder.build();
-
-        System.out.println(url.toUriString());
-
-        try {
-            RecommendationResult recommendationResult = restTemplate
-                    .exchange(url.toUriString(), HttpMethod.GET, null, RecommendationResult.class).getBody();
-            return new RecommendedList(url.getHost(), recommendationResult.getRecommendationId(), recommendationResult.getUrns());
-        } catch (Exception e) {
-            logger.warn("{} : {}", url.toUriString(), e.getMessage());
-            return new RecommendedList();
-        }
-    }
-
-    public RecommendedList rtsPlayHomePersonalRecommendation(String userId) {
-        UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.newInstance().scheme("https")
-                .host("rts-datalab.azure-api.net").path("rts-datalab-api/play_home_personal_rec");
-        uriComponentsBuilder.queryParam("user_id", userId);
-        UriComponents url = uriComponentsBuilder.build();
-
-        System.out.println(url.toUriString());
-
-        try {
-            PersonalRecommendationResult result = restTemplate
-                    .exchange(url.toUriString(), HttpMethod.GET, null, PersonalRecommendationResult.class).getBody();
-
-            return new RecommendedList(result.getTitle(), url.getHost(), result.getRecommendationId(), result.getUrns());
-        } catch (Exception e) {
-            logger.warn("{} : {}", url.toUriString(), e.getMessage());
-            return new RecommendedList();
-        }
     }
 
     private RecommendedList srfRecommendedList(String purpose, String urn, boolean standalone) {

@@ -3,7 +3,6 @@ package ch.srgssr.playfff.controller;
 import ch.srgssr.playfff.model.RecommendedList;
 import ch.srgssr.playfff.service.RecommendationService;
 import org.junit.Assert;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,29 +16,29 @@ public class RecommendationServiceTests {
     @Autowired
     private RecommendationService recommendationService;
 
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
     @Test
     public void getRecommendedUrnsContinuousplaybackRTSVideoTest() {
         String purpose = "continuousplayback";
         String mediaURN = "urn:rts:video:9691670";
+        String showURN = "urn:rts:show:tv:548307";
         boolean standalone = false;
         RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
 
         Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertTrue(recommendedList.getRecommendationId().startsWith("net.azure-api.rts-datalab:"));
+        Assert.assertEquals(recommendedList.getRecommendationId(), "ch.srgssr.playfff:EpisodeComposition/LatestByShow/" + showURN);
         assertValidList(recommendedList);
     }
 
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
     @Test
     public void getRecommendedUrnsContinuousplaybackStandaloneRTSVideoTest() {
         String purpose = "continuousplayback";
         String mediaURN = "urn:rts:video:9691670";
+        String showURN = "urn:rts:show:tv:548307";
         boolean standalone = true;
         RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
 
         Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertTrue(recommendedList.getRecommendationId().startsWith("net.azure-api.rts-datalab:"));
+        Assert.assertEquals(recommendedList.getRecommendationId(), "ch.srgssr.playfff:EpisodeComposition/LatestByShow/" + showURN);
         assertValidList(recommendedList);
     }
 
@@ -131,30 +130,6 @@ public class RecommendationServiceTests {
         String mediaURN = "urn:swisstxt:video:rts:288208";
         boolean standalone = true;
         RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
-
-        assertValidList(recommendedList);
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void playHomeTestInvalidUser() {
-        RecommendedList recommendedList = recommendationService.rtsPlayHomePersonalRecommendation("invalid user");
-
-        assertValidList(recommendedList);
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void playHomeTestUserUnknown() {
-        RecommendedList recommendedList = recommendationService.rtsPlayHomePersonalRecommendation("unknown");
-
-        assertValidList(recommendedList);
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void playHomeTestUser203656() {
-        RecommendedList recommendedList = recommendationService.rtsPlayHomePersonalRecommendation("203656");
 
         assertValidList(recommendedList);
     }
