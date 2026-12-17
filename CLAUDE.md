@@ -31,13 +31,13 @@ mvn test
 
 # A single test class or method
 mvn test -Dtest=RecommendationServiceTests
-mvn test -Dtest=RecommendationServiceTests#getRecommendedUrnsContinuousplaybackSRFTest
+mvn test -Dtest=RecommendationServiceTests#relatedContentUsesSrfRecommendation
 
 # Frontend dev server (from portal-app/, proxies to the backend)
 cd portal-app && npm start
 ```
 
-> **Tests hit live external services.** The `RecommendationService*` tests call the real Integration Layer with hard-coded production URNs (e.g. `urn:rts:video:9691670`). They require network access and can fail or change when upstream content changes — they are not hermetic unit tests.
+> **Some tests hit live external services.** `RecommendationIntegrationTest` and the deep link tests call the real Integration Layer with hard-coded production URNs (e.g. `urn:rts:video:9691670`). They require network access and fail when the IL is down, but only check the API contract, not live content. The `RecommendationService*` tests mock the IL with `MockRestServiceServer` and JSON fixtures from `src/test/resources`.
 
 ## Architecture notes
 
