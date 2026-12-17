@@ -31,13 +31,13 @@ mvn test
 
 # A single test class or method
 mvn test -Dtest=RecommendationServiceTests
-mvn test -Dtest=RecommendationServiceTests#getRecommendedUrnsContinuousplaybackSRFTest
+mvn test -Dtest=RecommendationServiceTests#relatedContentUsesSrfRecommendation
 
 # Frontend dev server (from portal-app/, proxies to the backend)
 cd portal-app && npm start
 ```
 
-> **Tests hit live external services.** The `RecommendationService*` tests call the real Integration Layer and `rts-datalab.azure-api.net` with hard-coded production URNs (e.g. `urn:rts:video:9691670`). They require network access and can fail or change when upstream content changes — they are not hermetic unit tests.
+> **Some tests hit live external services.** `RecommendationIntegrationTest` and the deep link tests call the real Integration Layer with hard-coded production URNs (e.g. `urn:rts:video:9691670`). They require network access and fail when the IL is down, but only check the API contract, not live content. The `RecommendationService*` tests mock the IL with `MockRestServiceServer` and JSON fixtures from `src/test/resources`.
 
 ## Architecture notes
 
@@ -47,11 +47,10 @@ cd portal-app && npm start
 
 **Recommendation engine selection** happens in `RecommendationService.getRecommendedUrns`, branching on `purpose` (`continuousPlayback` vs `relatedContent`) and BU. Several engines coexist:
 - *Pfff RE* — built locally from the show's `EpisodeComposition` (ordering/ascending-vs-descending logic governed by `ASCENDING_EPISODES_MAX`).
-- *RTS RE* — delegates to `rts-datalab.azure-api.net`.
 - *SRF RE* — delegates to IL `mediaList/recommended`.
 - *Swisstxt* — built from IL livecenter media lists.
 
-The `RTS_RECOMMENDATION_USED` / `SRF_RECOMMENDATION_USED` flags fall back to Pfff RE. The requested URN is prepended to the result so the response is a playable playlist. The mapping of BU/content → engine is tabulated in `docs/RECOMMENDATION.md`.
+The `SRF_RECOMMENDATION_USED` flag falls back to Pfff RE. The requested URN is prepended to the result so the response is a playable playlist. The mapping of BU/content → engine is tabulated in `docs/RECOMMENDATION.md`.
 
 **Deep link scripts** are static JS in `src/main/resources/deeplink/v{1,2}/parsePlayUrl.js`. At runtime `DeepLinkService` injects live IL topic data into a placeholder comment, computes a SHA-1 build hash, and caches the result. `DeeplinkConfig` re-runs this (and purges old reports) on a schedule (`DEEP_LINK_REFRESH_DELAY_MS`, default 5 min).
 

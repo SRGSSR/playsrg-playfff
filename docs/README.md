@@ -36,7 +36,6 @@ A wide list of parameters are available.
 * `MAX_DEEP_LINK_REPORTS` (optional, integer): Maximum number of deep link reports in the database. If not set, defaults is `2500`.
 * `DEEP_LINK_ENVIRONMENTS` (optional, string, multiple): List of `Environment`s to pull deep link dynamic informations. If not set, defaults is `PROD`.
 * `UPDATE_CHECK_DISABLED` (optional, boolean): Disable checking if a recommended or required update is available, if set to `true`. If not set, defaults is `false`.
-* `RTS_RECOMMENDATION_USED` (optional, boolean): Use RTS recommendation engine (RE) in usages validated by the BU, if set to `true`. Otherwise, use default RE. If not set, defaults is `true`.
 * `SRF_RECOMMENDATION_USED` (optional, boolean): Use SRF recommendation engine (RE) in usages validated by the BU, if set to `true`. Otherwise, use default RE. If not set, defaults is `true`.
 * `ASCENDING_EPISODES_MAX` (optional, integer): max episodes for a show to be considered as a podcast with ascending published date. If not set, defaults is `25`.
 * `RSI_LIVECENTER_ONLY_WITH_RESULT` (optional, boolean): For RSI swisstxt media urns, the default RE returns events only with sport result, if set to `true`. If not set, defaults is `true`.
@@ -93,12 +92,6 @@ For more informations, see the [deep link documentation](DEEP_LINK.md).
 	* `format` (optional, string): If set to `urn`, it returns an URN list. Default is `media` and redirects to an IL media list response.
 
 All those media recommendation APIs return the requested media at the first position in the list in order to create a playlist, unless the recommended list is empty. For more informations, see the [recommendation engine documentation](RECOMMENDATION.md).
-
-#### Personnal recommendation for a user
-
-* `/api/v2/playlist/personalRecommendation` : get personal recommended medias.
-	* `userId` (optional, string): `UserId` to use for a personal recommendation.
-	* Returns a `recommendedList` object.
 
 ## Private APIs
 

@@ -1,38 +1,39 @@
 package ch.srgssr.playfff.controller;
 
-import ch.srgssr.playfff.model.RecommendedList;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.Assert;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.io.IOException;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * Recommendation API contract, with the real Integration Layer.
+ * Recommended content depends on live IL data: only check what holds whatever the content is.
+ * The recommendation logic is covered by the mocked `RecommendationService*Tests` classes.
+ */
 @RunWith(SpringRunner.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class RecommendationIntegrationTest {
-    private MockMvc mvc;
+    private static final String IL_MEDIA_LIST_BY_URNS_URL = "https://il.srgssr.ch/integrationlayer/2.0/mediaList/byUrns.json?urns=";
 
-    private final String continuousplaybackPurpose = "continuousplayback";
-    private final String relatedContentPurpose = "relatedContent";
+    private MockMvc mvc;
 
     @Autowired
     private WebApplicationContext context;
@@ -47,175 +48,113 @@ public class RecommendationIntegrationTest {
 
     @Test
     public void getRecommendationRTSVideo() throws Exception {
-        String mediaURN = "urn:rts:video:9691670";
-
-        getRecommendation(mediaURN, continuousplaybackPurpose);
-
-        getRecommendation(mediaURN, relatedContentPurpose);
+        checkRecommendation("urn:rts:video:9691670");
     }
 
     @Test
-    public void getRecommendationRTSVAudioFull() throws Exception {
-        String mediaURN = "urn:rts:audio:9866170";
-
-        getRecommendation(mediaURN, continuousplaybackPurpose);
-
-        getRecommendation(mediaURN, relatedContentPurpose);
+    public void getRecommendationRTSAudioFull() throws Exception {
+        checkRecommendation("urn:rts:audio:9866170");
     }
 
     @Test
-    public void getRecommendationRTSVAudioClip() throws Exception {
-        String mediaURN = "urn:rts:audio:10163388";
-
-        getRecommendation(mediaURN, continuousplaybackPurpose);
-
-        getRecommendation(mediaURN, relatedContentPurpose);
+    public void getRecommendationRTSAudioClip() throws Exception {
+        checkRecommendation("urn:rts:audio:10163388");
     }
 
     @Test
-    public void getRecommendationSRF() throws Exception {
+    public void getRecommendationSRFVideo() throws Exception {
+        checkRecommendation("urn:srf:video:859dc7e6-a155-41da-9d34-8f4eb800f73c");
+    }
+
+    @Test
+    public void getRecommendationSRFAudio() throws Exception {
+        checkRecommendation("urn:srf:audio:e4a1378c-db5f-4f96-a15b-ac32043c4440");
+    }
+
+    @Test
+    public void getRecommendationSwisstxtSRF() throws Exception {
+        checkRecommendation("urn:swisstxt:video:srf:794403");
+    }
+
+    @Test
+    public void getRecommendationSwisstxtRTS() throws Exception {
+        checkRecommendation("urn:swisstxt:video:rts:794404");
+    }
+
+    @Test
+    public void getRecommendationSwisstxtRSI() throws Exception {
+        checkRecommendation("urn:swisstxt:video:rsi:794405");
+    }
+
+    // The `.json` extension and `standalone` variants are the same for all URNs: check them once, to limit live IL requests.
+    @Test
+    public void getRecommendationExtensionAndStandaloneVariants() throws Exception {
         String mediaURN = "urn:srf:video:859dc7e6-a155-41da-9d34-8f4eb800f73c";
-
-        getRecommendation(mediaURN, continuousplaybackPurpose);
-
-        getRecommendation(mediaURN, relatedContentPurpose);
+        for (String extension : new String[]{"", ".json"}) {
+            for (String standalone : new String[]{"false", "true"}) {
+                checkRecommendation("continuousPlayback", mediaURN + extension, mediaURN, standalone);
+            }
+        }
     }
 
-    public void getRecommendation(String mediaURN, String purpose) throws Exception {
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN)).andExpect(status().isFound()).andExpect(content().string(""));
-
-        checkRecommendationWithRedirect(purpose, mediaURN, "false");
-
-        checkRecommendationWithRedirect(purpose, mediaURN, "true");
+    private void checkRecommendation(String mediaURN) throws Exception {
+        for (String purpose : new String[]{"continuousPlayback", "relatedContent"}) {
+            checkRecommendation(purpose, mediaURN, mediaURN, "false");
+        }
     }
 
-    private void checkRecommendationWithRedirect(String purpose, String mediaURN, String standalone) throws Exception {
-        MvcResult mvcResult = mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", standalone)).andExpect(status().is3xxRedirection()).andExpect(content().string("")).andReturn();
-        String location = mvcResult.getResponse().getHeader("Location");
-        System.out.println(location);
-        RestTemplate restTemplate = new RestTemplate();
-        MediaListResult result = restTemplate.exchange(location, HttpMethod.GET, null, MediaListResult.class).getBody();
-        Assert.assertNotNull(result.mediaList);
+    private void checkRecommendation(String purpose, String path, String mediaURN, String standalone) throws Exception {
+        checkRecommendationV1URNFormat(purpose, path, mediaURN, standalone);
+        checkRecommendationV1MediaFormat(purpose, path, standalone);
+        checkRecommendationV2(purpose, path, mediaURN, standalone);
+    }
+
+    // Returns an URN list, with the requested URN first if not empty.
+    private void checkRecommendationV1URNFormat(String purpose, String path, String mediaURN, String standalone) throws Exception {
+        String json = mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + path).param("standalone", standalone).param("format", "urn"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andReturn().getResponse().getContentAsString();
+
+        List<String> urns = JsonPath.read(json, "$");
+        if (!urns.isEmpty()) {
+            Assert.assertEquals(mediaURN, urns.get(0));
+        }
+    }
+
+    // Redirects to an IL media list, which exists even for an empty URN list.
+    private void checkRecommendationV1MediaFormat(String purpose, String path, String standalone) throws Exception {
+        String location = mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + path).param("standalone", standalone))
+                .andExpect(status().isFound())
+                .andExpect(content().string(""))
+                .andReturn().getResponse().getHeader("Location");
+
+        Assert.assertNotNull(location);
+        Assert.assertTrue(location, location.startsWith(IL_MEDIA_LIST_BY_URNS_URL));
+
+        ResponseEntity<MediaListResult> response = new RestTemplate().exchange(location, HttpMethod.GET, null, MediaListResult.class);
+        Assert.assertEquals(HttpStatus.OK, response.getStatusCode());
+        Assert.assertNotNull(response.getBody());
+        Assert.assertNotNull(response.getBody().mediaList);
+    }
+
+    // Returns a recommended list object, with the requested URN first and a recommendation id if not empty.
+    private void checkRecommendationV2(String purpose, String path, String mediaURN, String standalone) throws Exception {
+        String json = mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + path).param("standalone", standalone))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isMap())
+                .andExpect(jsonPath("$.urns").isArray())
+                .andReturn().getResponse().getContentAsString();
+
+        List<String> urns = JsonPath.read(json, "$.urns");
+        if (!urns.isEmpty()) {
+            Assert.assertEquals(mediaURN, urns.get(0));
+            Assert.assertNotNull(JsonPath.read(json, "$.recommendationId"));
+        }
     }
 
     static class MediaListResult {
         @JsonProperty("mediaList")
         List<Object> mediaList;
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void getRecommendationRTSVideoURNFormat() throws Exception {
-        String mediaURN = "urn:rts:video:9691670";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    @Test
-    public void getRecommendationRTSAudioFullURNFormat() throws Exception {
-        String mediaURN = "urn:rts:audio:9866170";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    @Test
-    public void getRecommendationRTSAudioClipURNFormat() throws Exception {
-        String mediaURN = "urn:rts:audio:10163388";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    @Test
-    public void getRecommendationSRFVideoURNFormat() throws Exception {
-        String mediaURN = "urn:srf:video:859dc7e6-a155-41da-9d34-8f4eb800f73c";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    @Test
-    public void getRecommendationSRFAudioURNFormat() throws Exception {
-        String mediaURN = "urn:srf:audio:e4a1378c-db5f-4f96-a15b-ac32043c4440";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    @Test
-    public void getRecommendationSwisstxtSRFURNFormat() throws Exception {
-        String mediaURN = "urn:swisstxt:video:srf:794403";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    @Test
-    public void getRecommendationSwisstxtRTSURNFormat() throws Exception {
-        String mediaURN = "urn:swisstxt:video:rts:794404";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    @Test
-    public void getRecommendationSwisstxtRSIURNFormat() throws Exception {
-        String mediaURN = "urn:swisstxt:video:rsi:794405";
-
-        getRecommendationURNFormat(mediaURN, true);
-    }
-
-    private void getRecommendationURNFormat(String mediaURN, boolean isAvailable) throws Exception {
-        String purpose = "continuousplayback";
-        String format = "urn";
-
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN).param("format", format)).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "false").param("format", format)).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "true").param("format", format)).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
-
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN + ".json").param("format", format)).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN + ".json").param("standalone", "false").param("format", format)).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN + ".json").param("standalone", "true").param("format", format)).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
-
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN).param("format", format)).andExpect(status().isOk()).andExpect(isAvailable ? jsonPath("$[0]").value(mediaURN) : jsonPath("$").isEmpty());
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "false").param("format", format)).andExpect(isAvailable ? jsonPath("$[0]").value(mediaURN) : jsonPath("$").isEmpty());
-        mvc.perform(get("/api/v1/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "true").param("format", format)).andExpect(isAvailable ? jsonPath("$[0]").value(mediaURN) : jsonPath("$").isEmpty());
-
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN)).andExpect(status().isOk()).andExpect(jsonPath("$").isMap());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "false")).andExpect(status().isOk()).andExpect(jsonPath("$").isMap());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "true")).andExpect(status().isOk()).andExpect(jsonPath("$").isMap());
-
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN + ".json")).andExpect(status().isOk()).andExpect(jsonPath("$").isMap());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN + ".json").param("standalone", "false")).andExpect(status().isOk()).andExpect(jsonPath("$").isMap());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN + ".json").param("standalone", "true")).andExpect(status().isOk()).andExpect(jsonPath("$").isMap());
-
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN)).andExpect(status().isOk()).andExpect(isAvailable ? jsonPath("$.urns[0]").value(mediaURN) : jsonPath("$.urns").isEmpty());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "false")).andExpect(isAvailable ? jsonPath("$.urns[0]").value(mediaURN) : jsonPath("$.urns").isEmpty());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "true")).andExpect(isAvailable ? jsonPath("$.urns[0]").value(mediaURN) : jsonPath("$.urns").isEmpty());
-
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN)).andExpect(status().isOk()).andExpect(isAvailable ? jsonPath("$.recommendationId").isNotEmpty() : jsonPath("$.recommendationId").doesNotExist());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "false")).andExpect(isAvailable ? jsonPath("$.recommendationId").isNotEmpty() : jsonPath("$.recommendationId").doesNotExist());
-        mvc.perform(get("/api/v2/playlist/recommendation/" + purpose + "/" + mediaURN).param("standalone", "true")).andExpect(isAvailable ? jsonPath("$.recommendationId").isNotEmpty() : jsonPath("$.recommendationId").doesNotExist());
-
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void getRTSPersonalRecommendation() throws Exception {
-        AtomicReference<RecommendedList> anonymousRecommendedListReference = new AtomicReference<>();
-        mvc.perform(get("/api/v2/playlist/personalRecommendation")).andExpect(status().isOk()).andExpect(jsonPath("$").isMap()).andExpect(jsonPath("$.recommendationId").isNotEmpty()).andExpect(jsonPath("$.recommendationId").isNotEmpty()).andDo(mvcResult -> {
-            String json = mvcResult.getResponse().getContentAsString();
-            RecommendedList anonymousRecommendedList = (RecommendedList) convertJSONStringToObject(json, RecommendedList.class);
-            anonymousRecommendedListReference.set(anonymousRecommendedList);
-        });;
-        mvc.perform(get("/api/v2/playlist/personalRecommendation").param("userId", "203656")).andExpect(status().isOk()).andExpect(jsonPath("$").isMap()).andExpect(jsonPath("$.recommendationId").isNotEmpty()).andExpect(jsonPath("$.title").isNotEmpty()).andDo(mvcResult -> {
-            String json = mvcResult.getResponse().getContentAsString();
-            RecommendedList userRecommendedList = (RecommendedList) convertJSONStringToObject(json, RecommendedList.class);
-
-            Assert.assertNotEquals(anonymousRecommendedListReference.get().getRecommendationId(), userRecommendedList.getRecommendationId());
-            // Currently, a logged user can have the same title as an anonymous user, but with a different result list.
-            //Assert.assertNotEquals(anonymousRecommendedListReference.get().getTitle(), userRecommendedList.getTitle());
-            Assert.assertNotEquals(anonymousRecommendedListReference.get().getUrns(), userRecommendedList.getUrns());
-        });
-    }
-
-    public static <T>  Object convertJSONStringToObject(String json, Class<T> objectClass) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        return mapper.readValue(json, objectClass);
     }
 }

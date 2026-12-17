@@ -15,7 +15,7 @@ The API doesn't not support paginations, therefore mobile applications didn't im
 
 ### Usages
 
-By default, here are the used recommendation engines (RE). `RTS_RECOMMENDATION_USED` and `SRF_RECOMMENDATION_USED` environment variables can fallback to default **Pfff RE** recommendation engine.
+By default, here are the used recommendation engines (RE). `SRF_RECOMMENDATION_USED` environment variable can fallback to default **Pfff RE** recommendation engine.
 
 - `continuousPlayback` is used to display one proposition, with a count down and an autoplay.
 - `relatedContent` is used to display some propositions in a swimlane or a grid, without an autoplay.
@@ -27,7 +27,7 @@ By default, here are the used recommendation engines (RE). `RTS_RECOMMENDATION_U
 | RTR audios | Pfff RE | Pfff RE |
 | RTR videos | Pfff RE | Pfff RE |
 | RTS audios | Pfff RE | Pfff RE |
-| RTS videos | **RTS RE** | **RTS RE** |
+| RTS videos | Pfff RE | Pfff RE |
 | SRF audios | Pfff RE | **SRF RE** |
 | SRF videos | Pfff RE | **SRF RE** |
 | SWI videos | Pfff RE | Pfff RE |
@@ -35,10 +35,6 @@ By default, here are the used recommendation engines (RE). `RTS_RECOMMENDATION_U
 | Swisstxt videos | Pfff RE | Pfff RE |
 
 ### Recommendation engine descriptions
-
-#### RTS recommendation engine (RTS RE)
-
-- For RTS videos, it can ask `rts-datalab.azure-api` recommendation `continuous_playback_endscreen` service, without personalization.
 
 #### SRF recommendation engine (SRF RE)
 
@@ -75,15 +71,3 @@ By default, here are the used recommendation engines (RE). `RTS_RECOMMENDATION_U
 #### Scheduled livestream (event) URNs or other MAMs
 
 - No recommendation provided. It returns an empty list.
-
-## Media recommendation list for a user
-
-The API doesn't not support paginations, therefore mobile applications didn't implement pagination. The media recommendation list must have at least 50 items.
-
-#### RTS
-
-- With and without an `userId`, it asks `rts-datalab.azure-api` recommendation `play_home_personal_rec` service.
-
-#### Other BUs
-
-- Nothing implemented.

@@ -1,172 +1,142 @@
 package ch.srgssr.playfff.controller;
 
+import ch.srgssr.playfff.helper.BaseResourceString;
 import ch.srgssr.playfff.model.RecommendedList;
+import ch.srgssr.playfff.service.IntegrationLayerRequest;
 import ch.srgssr.playfff.service.RecommendationService;
+import org.junit.After;
 import org.junit.Assert;
-import org.junit.Ignore;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestTemplate;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Arrays;
+
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+
+/**
+ * Recommendation engine routing, with a mocked Integration Layer.
+ * The Pfff RE and Swisstxt algorithms are covered by the `RecommendationService*ResultTests` classes.
+ */
 @RunWith(SpringRunner.class)
 @SpringBootTest
+@TestPropertySource(locations = "classpath:application-test.properties")
 public class RecommendationServiceTests {
+
+    static final String IL_BASE_URL = "https://il.srgssr.ch:443/integrationlayer/2.0";
 
     @Autowired
     private RecommendationService recommendationService;
 
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void getRecommendedUrnsContinuousplaybackRTSVideoTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:rts:video:9691670";
-        boolean standalone = false;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
+    @Autowired
+    private IntegrationLayerRequest integrationLayerRequest;
 
-        Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertTrue(recommendedList.getRecommendationId().startsWith("net.azure-api.rts-datalab:"));
-        assertValidList(recommendedList);
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    private final RestTemplate mockRestTemplate = new RestTemplate();
+    private RestTemplate savedRestTemplate;
+    private MockRestServiceServer mockServer;
+
+    @Before
+    public void init() {
+        savedRestTemplate = integrationLayerRequest.getRestTemplate();
+        integrationLayerRequest.setRestTemplate(mockRestTemplate);
     }
 
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void getRecommendedUrnsContinuousplaybackStandaloneRTSVideoTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:rts:video:9691670";
-        boolean standalone = true;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
-
-        Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertTrue(recommendedList.getRecommendationId().startsWith("net.azure-api.rts-datalab:"));
-        assertValidList(recommendedList);
+    @After
+    public void finish() {
+        integrationLayerRequest.setRestTemplate(savedRestTemplate);
     }
 
     @Test
-    public void getRecommendedUrnsContinuousplaybackRTSAudioFullTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:rts:audio:9866170";
-        String showURN = "urn:rts:show:radio:9835809";
-        boolean standalone = false;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
-
-        Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertEquals(recommendedList.getRecommendationId(),"ch.srgssr.playfff:EpisodeComposition/LatestByShow/" + showURN);
-        assertValidList(recommendedList);
+    public void continuousPlaybackUsesPfffRecommendation() throws URISyntaxException {
+        for (String urn : Arrays.asList("urn:rts:video:1", "urn:rts:audio:1", "urn:srf:video:1", "urn:srf:audio:1", "urn:rsi:video:1", "urn:rsi:audio:1", "urn:rtr:video:1", "urn:rtr:audio:1", "urn:swi:video:1")) {
+            assertPfffRecommendation("continuousplayback", urn);
+        }
     }
 
     @Test
-    public void getRecommendedUrnsContinuousplaybackStandaloneRTSAudioFullTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:rts:audio:9866170";
-        String showURN = "urn:rts:show:radio:9835809";
-        boolean standalone = true;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
-
-        Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertEquals(recommendedList.getRecommendationId(), "ch.srgssr.playfff:EpisodeComposition/LatestByShow/" + showURN);
-        assertValidList(recommendedList);
+    public void relatedContentUsesPfffRecommendation() throws URISyntaxException {
+        for (String urn : Arrays.asList("urn:rts:video:1", "urn:rts:audio:1", "urn:rsi:video:1", "urn:rsi:audio:1", "urn:rtr:video:1", "urn:rtr:audio:1", "urn:swi:video:1")) {
+            assertPfffRecommendation("relatedContent", urn);
+        }
     }
 
     @Test
-    public void getRecommendedUrnsContinuousplaybackRTSAudioClipTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:rts:audio:10163388";
-        String showURN = "urn:rts:show:radio:8849020";
-        boolean standalone = false;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
+    public void relatedContentUsesSrfRecommendation() throws URISyntaxException {
+        for (String urn : Arrays.asList("urn:srf:video:1", "urn:srf:audio:1")) {
+            mockServer = MockRestServiceServer.createServer(mockRestTemplate);
+            expectGet("/mediaList/recommended/byUrn/" + urn, HttpStatus.OK, BaseResourceString.getString(applicationContext, "medialist-srf-recommended.json"));
 
-        Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertEquals(recommendedList.getRecommendationId(), "ch.srgssr.playfff:EpisodeComposition/LatestByShow/" + showURN);
-        assertValidList(recommendedList);
+            RecommendedList recommendedList = recommendationService.getRecommendedUrns("relatedContent", urn, false);
+
+            mockServer.verify();
+            Assert.assertTrue(recommendedList.getRecommendationId().startsWith("ch.srgssr.il:mediaList/recommended/byUrn/" + urn + "/"));
+            Assert.assertEquals(Arrays.asList("urn:srf:video:r1", "urn:srf:video:r2"), recommendedList.getUrns());
+        }
     }
 
     @Test
-    public void getRecommendedUrnsContinuousplaybackStandaloneRTSAudioClipTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:rts:audio:10163388";
-        String showURN = "urn:rts:show:radio:8849020";
-        boolean standalone = true;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
+    public void relatedContentWithoutSrfRecommendationReturnsEmptyList() throws URISyntaxException {
+        String urn = "urn:srf:video:1";
+        mockServer = MockRestServiceServer.createServer(mockRestTemplate);
+        expectGet("/mediaList/recommended/byUrn/" + urn, HttpStatus.OK, "{\"mediaList\":[]}");
 
-        Assert.assertNotNull(recommendedList.getRecommendationId());
-        Assert.assertEquals(recommendedList.getRecommendationId(), "ch.srgssr.playfff:EpisodeComposition/LatestByShow/" + showURN);
-        assertValidList(recommendedList);
+        RecommendedList recommendedList = recommendationService.getRecommendedUrns("relatedContent", urn, false);
+
+        mockServer.verify();
+        assertEmptyList(recommendedList);
     }
 
     @Test
-    public void getRecommendedUrnsContinuousplaybackSRFTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:srf:video:859dc7e6-a155-41da-9d34-8f4eb800f73c";
-        boolean standalone = false;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
+    public void pfffRecommendationForLivestreamReturnsEmptyList() throws URISyntaxException {
+        String urn = "urn:srf:video:livestream";
+        mockServer = MockRestServiceServer.createServer(mockRestTemplate);
+        expectGet("/media/byUrn/" + urn, HttpStatus.OK, BaseResourceString.getString(applicationContext, "urn-srf-video-livestream.json"));
 
-        assertValidList(recommendedList);
+        RecommendedList recommendedList = recommendationService.getRecommendedUrns("continuousplayback", urn, false);
+
+        mockServer.verify();
+        assertEmptyList(recommendedList);
     }
 
-    @Test
-    public void getRecommendedUrnsContinuousplaybackStandaloneSRFTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:srf:video:859dc7e6-a155-41da-9d34-8f4eb800f73c";
-        boolean standalone = true;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
+    // The Pfff RE starts by getting the media. An unknown media returns an empty list, without other IL requests.
+    private void assertPfffRecommendation(String purpose, String urn) throws URISyntaxException {
+        mockServer = MockRestServiceServer.createServer(mockRestTemplate);
+        expectGet("/media/byUrn/" + urn, HttpStatus.NOT_FOUND, "{}");
 
-        assertValidList(recommendedList);
+        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, urn, false);
+
+        mockServer.verify();
+        assertEmptyList(recommendedList);
     }
 
-    @Test
-    public void getRecommendedUrnsContinuousplaybackSwissTxtTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:swisstxt:video:rts:288208";
-        boolean standalone = false;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
-
-        assertValidList(recommendedList);
+    private void expectGet(String path, HttpStatus status, String body) throws URISyntaxException {
+        mockServer.expect(requestTo(new URI(IL_BASE_URL + path)))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(status)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(body));
     }
 
-    @Test
-    public void getRecommendedUrnsContinuousplaybackStandaloneSwisstxtTest() {
-        String purpose = "continuousplayback";
-        String mediaURN = "urn:swisstxt:video:rts:288208";
-        boolean standalone = true;
-        RecommendedList recommendedList = recommendationService.getRecommendedUrns(purpose, mediaURN, standalone);
-
-        assertValidList(recommendedList);
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void playHomeTestInvalidUser() {
-        RecommendedList recommendedList = recommendationService.rtsPlayHomePersonalRecommendation("invalid user");
-
-        assertValidList(recommendedList);
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void playHomeTestUserUnknown() {
-        RecommendedList recommendedList = recommendationService.rtsPlayHomePersonalRecommendation("unknown");
-
-        assertValidList(recommendedList);
-    }
-
-    @Ignore("rts-datalab.azure-api.net no longer exists: RTS recommendation engine retired (RTS_RECOMMENDATION_USED=false in prod)")
-    @Test
-    public void playHomeTestUser203656() {
-        RecommendedList recommendedList = recommendationService.rtsPlayHomePersonalRecommendation("203656");
-
-        assertValidList(recommendedList);
-    }
-
-    private void assertValidList(RecommendedList recommendedList) {
-        Assert.assertFalse(recommendedList.getUrns().isEmpty());
-        Assert.assertTrue(recommendedList.getUrns().size() < 50);
-    }
-
-    private void assertInvalidList(RecommendedList recommendedList) {
+    static void assertEmptyList(RecommendedList recommendedList) {
         Assert.assertNull(recommendedList.getRecommendationId());
         Assert.assertNotNull(recommendedList.getUrns());
-        Assert.assertEquals(recommendedList.getUrns().size(), 0);
+        Assert.assertTrue(recommendedList.getUrns().isEmpty());
     }
 }

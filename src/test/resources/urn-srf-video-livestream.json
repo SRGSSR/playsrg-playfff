@@ -1,0 +1,19 @@
+{
+   "id" : "livestream",
+   "mediaType" : "VIDEO",
+   "vendor" : "SRF",
+   "urn" : "urn:srf:video:livestream",
+   "title" : "SRF 1",
+   "type" : "LIVESTREAM",
+   "date" : "2024-02-03T10:00:30+01:00",
+   "duration" : 0,
+   "playableAbroad" : false,
+   "show" : {
+      "id" : "1234",
+      "vendor" : "SRF",
+      "transmission" : "TV",
+      "urn" : "urn:srf:show:tv:1234",
+      "title" : "SRF 1"
+   },
+   "presentation" : "DEFAULT"
+}
