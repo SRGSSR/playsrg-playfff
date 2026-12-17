@@ -16,6 +16,8 @@ Playfff is a SRG micro service to serve extra datas to Play applications. Playff
 
 A Java 1.8 development environment with Maven is needed. To run the NodeJS server, `npm` is needed as well.
 
+On Heroku, the Java version is pinned in `system.properties` (`java.runtime.version`). Without it, the Heroku Java buildpack uses its default version, which depends on the stack.
+
 ## Development 
  * Backend: See `pom-xml` for maven configuration.
  * Frontend: See `portal-app/package.json` for Angular application.
